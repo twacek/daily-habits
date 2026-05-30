@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Habit Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f4f1ea; --card:#fbf9f5; --ink:#1c201b; --muted:#82857b;
+  --green:#2f6a4b; --green-deep:#1f4d36; --green-soft:#e3efe7;
+  --clay:#b66039; --clay-soft:#f3e6dd; --blue:#3a6ea5; --blue-soft:#e3ecf3;
+  --gold:#c8902a; --gold-soft:#fdf3de;
+  --line:rgba(28,32,27,.09); --shadow:0 1px 2px rgba(28,32,27,.04),0 8px 24px rgba(28,32,27,.05);
+  --tab-h:62px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+html,body{height:100%;background:var(--paper);color:var(--ink);font-family:'Schibsted Grotesk',system-ui,sans-serif;overscroll-behavior:none;}
+body{background-image:radial-gradient(circle at 18% 0%,rgba(47,106,75,.06),transparent 42%),radial-gradient(circle at 100% 100%,rgba(182,96,57,.06),transparent 40%);}
+.page{display:none;padding:20px 16px calc(var(--tab-h) + 20px);max-width:460px;margin:0 auto;min-height:100vh;}
+.page.active{display:block;}
+.tabbar{position:fixed;bottom:0;left:0;right:0;height:var(--tab-h);background:rgba(251,249,245,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;z-index:100;padding-bottom:env(safe-area-inset-bottom);}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;transition:opacity .15s;border:none;background:none;font-family:inherit;padding:0;}
+.tab svg{width:22px;height:22px;stroke:var(--muted);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:stroke .2s;}
+.tab span{font-size:10px;font-weight:600;letter-spacing:.04em;color:var(--muted);transition:color .2s;}
+.tab.active svg{stroke:var(--green);}
+.tab.active span{color:var(--green);}
+.tab:active{opacity:.7;}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:14px;opacity:0;animation:rise .5s .04s forwards;}
+.ring{position:relative;flex:0 0 auto;width:66px;height:66px;}
+.ring svg{transform:rotate(-90deg);}
+.ring .count{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;}
+.ring .count b{font-family:'Fraunces',serif;font-size:21px;font-weight:600;}
+.ring .count span{font-size:9px;color:var(--muted);letter-spacing:.06em;margin-top:1px;}
+.head-txt h1{font-family:'Fraunces',serif;font-weight:600;font-size:20px;letter-spacing:-.01em;}
+.head-txt .hello{font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.4;}
+.datenav{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:8px 10px;margin-bottom:12px;opacity:0;animation:rise .5s .10s forwards;}
+.nav{width:36px;height:36px;flex:0 0 auto;border:none;background:var(--paper);border-radius:10px;font-size:20px;color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .15s,background .15s;font-family:inherit;}
+.nav:active{transform:scale(.88);background:var(--green-soft);}
+.nav:disabled{opacity:.28;cursor:default;}
+.dlabel{flex:1;text-align:center;cursor:pointer;}
+.dlabel .dmain{font-size:14px;font-weight:600;text-transform:capitalize;}
+.dlabel .drel{font-size:10px;color:var(--green-deep);font-weight:700;margin-top:2px;letter-spacing:.05em;text-transform:uppercase;min-height:12px;}
+.dlabel .drel.past{color:var(--clay);}
+.todaybtn{font-size:10px;font-weight:700;letter-spacing:.05em;color:var(--green-deep);background:var(--green-soft);border:none;padding:7px 10px;border-radius:9px;cursor:pointer;font-family:inherit;}
+.todaybtn:active{transform:scale(.93);}
+.status{font-size:11px;color:var(--muted);margin:-2px 2px 14px;min-height:14px;letter-spacing:.02em;transition:color .2s;}
+.status.ok{color:var(--green);} .status.warn{color:var(--clay);}
+.section{margin-bottom:16px;}
+.sec-label{display:flex;align-items:center;gap:7px;margin:0 4px 8px;font-size:10.5px;font-weight:700;letter-spacing:.14em;color:var(--muted);}
+.sec-label .dot{width:7px;height:7px;border-radius:50%;}
+.food .dot{background:var(--clay)} .move .dot{background:var(--green)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;}
+.row{display:flex;align-items:center;gap:12px;padding:13px 14px;cursor:pointer;border-bottom:1px solid var(--line);transition:background .18s;user-select:none;}
+.row:last-child{border-bottom:none;}
+.row:active{background:rgba(28,32,27,.03);}
+.box{flex:0 0 auto;width:26px;height:26px;border-radius:9px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;transition:all .22s cubic-bezier(.34,1.56,.64,1);background:#fff;}
+.box svg{width:15px;height:15px;stroke-dasharray:20;stroke-dashoffset:20;transition:stroke-dashoffset .25s .05s;}
+.label{flex:1;} .label .t{font-size:15px;font-weight:500;transition:color .2s;} .label .h{font-size:11.5px;color:var(--muted);margin-top:1px;}
+.hstreak{flex:0 0 auto;font-size:11px;font-weight:700;color:var(--muted);padding:3px 7px;background:var(--paper);border-radius:8px;border:1px solid var(--line);min-width:28px;text-align:center;transition:all .2s;}
+.hstreak.hot{color:var(--clay);background:var(--clay-soft);border-color:transparent;}
+.row.on .label .t{color:var(--muted);}
+.row.on .box svg{stroke-dashoffset:0;}
+.food .row.on .box{background:var(--clay);border-color:var(--clay);} .food .row.on{background:var(--clay-soft);}
+.move .row.on .box{background:var(--green);border-color:var(--green);} .move .row.on{background:var(--green-soft);}
+.row.water.on .box{background:var(--blue);border-color:var(--blue);} .row.water.on{background:var(--blue-soft);}
+.week-strip{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:14px 10px 12px;}
+.week-strip .ws-h{font-size:10.5px;font-weight:700;letter-spacing:.14em;color:var(--muted);margin:0 4px 12px;}
+.days{display:flex;justify-content:space-around;}
+.day{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;padding:0 2px;}
+.day .donut{position:relative;width:36px;height:36px;}
+.day .donut svg{transform:rotate(-90deg);}
+.day .donut .pct-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:var(--muted);}
+.day.today .donut .pct-label{color:var(--green-deep);}
+.day.viewed .donut .pct-label{color:var(--clay);}
+.day .dlab{font-size:10px;color:var(--muted);font-weight:500;}
+.day.today .dlab{color:var(--green-deep);font-weight:700;}
+.day.viewed .dlab{color:var(--clay);font-weight:700;}
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;}
+.stat-box{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:13px 10px;text-align:center;}
+.stat-box .sv{font-family:'Fraunces',serif;font-size:22px;font-weight:600;line-height:1;}
+.stat-box .sl{font-size:10px;color:var(--muted);letter-spacing:.06em;margin-top:4px;text-transform:uppercase;}
+.stat-box.fire .sv{color:var(--clay);}
+.stat-box.best .sv{color:var(--gold);}
+.stat-box.avg .sv{color:var(--green);}
+.block{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:15px 14px 14px;margin-bottom:14px;}
+.block-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;}
+.block-title{font-size:10.5px;font-weight:700;letter-spacing:.14em;color:var(--muted);}
+.block-sub{font-size:10px;color:var(--muted);}
+.chart{display:flex;align-items:flex-end;gap:2px;height:60px;}
+.bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;}
+.bar-col{flex:1;width:100%;display:flex;align-items:flex-end;}
+.bar{width:100%;border-radius:3px 3px 2px 2px;min-height:2px;}
+.bar-lab{font-size:8px;color:var(--muted);}
+.bar-wrap.is-today .bar-lab{color:var(--green-deep);font-weight:700;}
+.hm-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.hm-title{font-size:10.5px;font-weight:700;letter-spacing:.14em;color:var(--muted);}
+.hm-month-row{display:flex;align-items:center;gap:8px;}
+.hm-month{font-size:12px;font-weight:600;color:var(--ink);text-transform:capitalize;}
+.hm-nav{display:flex;gap:5px;}
+.hm-nav button{width:26px;height:26px;border:none;background:var(--paper);border-radius:8px;font-size:14px;color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;}
+.hm-nav button:active{background:var(--green-soft);}
+.hm-nav button:disabled{opacity:.3;cursor:default;}
+.hm-dow{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:3px;}
+.hm-dow span{font-size:8px;color:var(--muted);text-align:center;font-weight:600;}
+.hm-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;}
+.hm-cell{aspect-ratio:1;border-radius:4px;cursor:pointer;transition:transform .12s;}
+.hm-cell:active{transform:scale(.85);}
+.hm-cell.empty{background:transparent;cursor:default;}
+.hm-cell.future{background:rgba(28,32,27,.06);}
+.hm-cell.pct-0{background:rgba(28,32,27,.09);}
+.hm-cell.pct-1{background:rgba(47,106,75,.22);}
+.hm-cell.pct-2{background:rgba(47,106,75,.44);}
+.hm-cell.pct-3{background:rgba(47,106,75,.66);}
+.hm-cell.pct-4{background:var(--green);}
+.hm-cell.today-cell{outline:2px solid var(--green-deep);outline-offset:1px;}
+.hm-cell.viewed-cell{outline:2px solid var(--clay);outline-offset:1px;}
+.hm-legend{display:flex;align-items:center;gap:4px;margin-top:8px;justify-content:flex-end;}
+.hm-legend span{font-size:9px;color:var(--muted);}
+.hm-legend .sw{width:10px;height:10px;border-radius:3px;}
+.habit-list{display:flex;flex-direction:column;gap:2px;}
+.habit-stat-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);}
+.habit-stat-row:last-child{border-bottom:none;}
+.habit-stat-row .hname{flex:1;font-size:13.5px;font-weight:500;}
+.habit-stat-row .hbars{flex:0 0 80px;display:flex;gap:2px;align-items:flex-end;height:18px;}
+.habit-stat-row .hmini{flex:1;border-radius:2px;background:rgba(28,32,27,.09);}
+.habit-stat-row .hmini.done{background:var(--green);}
+.habit-stat-row .hfire{font-size:11px;font-weight:700;color:var(--clay);width:34px;text-align:right;}
+.habit-stat-row .hfire.zero{color:var(--muted);}
+.page-title{font-family:'Fraunces',serif;font-size:20px;font-weight:600;margin-bottom:16px;opacity:0;animation:rise .4s forwards;}
+.foot{text-align:center;color:var(--muted);font-size:11px;margin-top:16px;line-height:1.5;}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.loading{text-align:center;color:var(--muted);padding:60px 0;font-size:14px;}
+</style>
+</head>
+<body>
+<div class="page active" id="page-denik"></div>
+<div class="page" id="page-stats"></div>
+<nav class="tabbar">
+  <button class="tab active" data-page="denik">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h6"/></svg>
+    <span>Deník</span>
+  </button>
+  <button class="tab" data-page="stats">
+    <svg viewBox="0 0 24 24"><path d="M3 18 L8 11 L13 14 L18 7 L21 10"/><path d="M21 7h-3v3"/></svg>
+    <span>Statistiky</span>
+  </button>
+</nav>
+<script>
+const ITEMS=[{key:'food',label:'JÍDLO',items:[{id:'snidane',t:'Snídaně',h:'bílkovinová'},{id:'obed',t:'Oběd',h:'maso/ryba + 1 příloha'},{id:'vecere',t:'Večeře',h:'bílkovina + zelenina'},{id:'voda',t:'Voda 2,5 l+',h:'víc v tréninkové dny',water:true}]},{key:'move',label:'POHYB',items:[{id:'kroky',t:'8–10 tis. kroků'},{id:'schody',t:'Schody místo výtahu'},{id:'beh',t:'Běh',h:'2,5–3 km'},{id:'kliky',t:'50 kliků'},{id:'trenink',t:'Trénink',h:'Den A / B'}]}];
+const ALL_IDS=ITEMS.flatMap(s=>s.items.map(i=>i.id));
+const TOTAL=ALL_IDS.length;
+const DOW=['Ne','Po','Út','St','Čt','Pá','So'];
+const DOW_MON=['Po','Út','St','Čt','Pá','So','Ne'];
+const KEY='denik_v1';
+let backend='mem',mem={days:{}};
+async function probeBackend(){if(window.storage&&typeof window.storage.set==='function'){try{await window.storage.set('__p','1',false);backend='ws';return;}catch(e){}}try{localStorage.setItem('__p','1');localStorage.removeItem('__p');backend='ls';return;}catch(e){}backend='mem';}
+async function readAll(){if(backend==='ws'){try{const r=await window.storage.get(KEY,false);if(r&&typeof r.value==='string')return JSON.parse(r.value);}catch(e){}return{days:{}};}if(backend==='ls'){try{const v=localStorage.getItem(KEY);if(v)return JSON.parse(v);}catch(e){}return{days:{}};}return mem;}
+async function writeAll(d){mem=d;if(backend==='ws'){try{await window.storage.set(KEY,JSON.stringify(d),false);return'ok';}catch(e){return'fail';}}if(backend==='ls'){try{localStorage.setItem(KEY,JSON.stringify(d));return'ok';}catch(e){return'fail';}}return'mem';}
+const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=new Date();
+const TKEY=dkey(today);
+let viewDate=new Date(today),viewKey=TKEY;
+let hmYear=today.getFullYear(),hmMonth=today.getMonth();
+let data={days:{}},state={},saveTimer=null;
+let activePage='denik';
+const doneCount=o=>ALL_IDS.reduce((n,id)=>n+(o&&o[id]?1:0),0);
+const pctOf=o=>Math.round(doneCount(o)/TOTAL*100);
+const greeting=()=>{const h=today.getHours();return h<11?'Dobré ráno':h<18?'Dobré odpoledne':'Dobrý večer';};
+const check=()=>'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 L10 18 L20 6"/></svg>';
+const setStatus=(t,c)=>{const el=document.getElementById('status');if(el){el.textContent=t;el.className='status'+(c?' '+c:'');}};
+const dayDiff=()=>{const a=new Date(today.getFullYear(),today.getMonth(),today.getDate());const b=new Date(viewDate.getFullYear(),viewDate.getMonth(),viewDate.getDate());return Math.round((b-a)/86400000);};
+const isToday=()=>dayDiff()===0;
+const relLabel=()=>{const d=dayDiff();if(d===0)return'Dnes';if(d===-1)return'Včera';if(d===-2)return'Předevčírem';return'';};
+function calcCurrentStreak(){let streak=0;const d=new Date(today);while(true){const k=dkey(d);const o=k===viewKey?state:(data.days[k]||{});if(k===TKEY){if(doneCount(o)>0)streak++;else break;}else{if(doneCount(o)===TOTAL)streak++;else break;}d.setDate(d.getDate()-1);}return streak;}
+function calcBestStreak(){const keys=Object.keys(data.days).sort();if(!keys.length)return 0;const[y,m,day]=keys[0].split('-').map(Number);let best=0,cur=0;for(const d=new Date(y,m-1,day);dkey(d)<=TKEY;d.setDate(d.getDate()+1)){const k=dkey(d);const o=data.days[k]||{};if(k===TKEY){if(doneCount(o)>0)cur++;else cur=0;}else{if(doneCount(o)===TOTAL)cur++;else cur=0;}if(cur>best)best=cur;}return best;}
+function calc7dAvg(){let sum=0;for(let i=0;i<7;i++){const d=new Date(today);d.setDate(today.getDate()-i);const k=dkey(d);const o=k===viewKey?state:(data.days[k]||{});sum+=pctOf(o);}return Math.round(sum/7);}
+function calcHabitStreak(id){let streak=0;const d=new Date(today);d.setDate(d.getDate()-1);while(streak<999){const k=dkey(d);const o=data.days[k]||{};if(o[id])streak++;else break;d.setDate(d.getDate()-1);}return streak;}
+function getHabit30Days(id){const out=[];for(let i=29;i>=0;i--){const d=new Date(today);d.setDate(today.getDate()-i);const k=dkey(d);const o=k===viewKey?state:(data.days[k]||{});out.push(!!o[id]);}return out;}
+function miniDonut(pct,isT,isV){const r=15,circ=2*Math.PI*r,off=circ*(1-pct/100);const tc='rgba(28,32,27,.10)';const fc=pct===0?'transparent':(isT?'var(--green)':'rgba(47,106,75,.75)');const rc=isT?'var(--green)':(isV?'var(--clay)':'transparent');return`<svg width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="${r}" fill="none" stroke="${tc}" stroke-width="4.5"/><circle cx="18" cy="18" r="${r}" fill="none" stroke="${fc}" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" style="transition:stroke-dashoffset .4s ease"/>${(isT||isV)?`<circle cx="18" cy="18" r="13" fill="none" stroke="${rc}" stroke-width="1.5" opacity=".5"/>`:``}</svg>`;}
+function renderDenik(){const done=doneCount(state),pct=Math.round(done/TOTAL*100);const r=30,circ=2*Math.PI*r,off=circ*(1-done/TOTAL);const dmain=viewDate.toLocaleDateString('cs-CZ',{weekday:'long',day:'numeric',month:'long'});const tToday=isToday(),rel=relLabel();const hello=tToday?`${greeting()}, Tadeáši. ${done===0?'Nový den, čistý štít.':done===TOTAL?'Všechno hotovo. 💪':'Jde ti to – '+pct+' % dne.'}`:'Doplňuješ starší den.';let h=`<div class="top"><div class="ring"><svg width="66" height="66" viewBox="0 0 66 66"><circle cx="33" cy="33" r="${r}" fill="none" stroke="rgba(28,32,27,.08)" stroke-width="7"/><circle cx="33" cy="33" r="${r}" fill="none" stroke="${tToday?'var(--green)':'var(--clay)'}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" style="transition:stroke-dashoffset .5s cubic-bezier(.4,0,.2,1)"/></svg><div class="count"><b>${done}</b><span>Z ${TOTAL}</span></div></div><div class="head-txt"><h1>Daily Habits</h1><div class="hello">${hello}</div></div></div><div class="datenav"><button class="nav" id="prev">‹</button><div class="dlabel" id="dlabel"><div class="dmain">${dmain}</div><div class="drel ${tToday?'':'past'}">${rel}</div></div><button class="nav" id="next" ${dayDiff()>=0?'disabled':''}>›</button>${tToday?'':'<button class="todaybtn" id="todaybtn">DNES</button>'}</div><div class="status" id="status"></div>`;for(const sec of ITEMS){h+=`<div class="section ${sec.key}"><div class="sec-label"><span class="dot"></span>${sec.label}</div><div class="card">`;for(const it of sec.items){const hs=calcHabitStreak(it.id);h+=`<div class="row${it.water?' water':''}${state[it.id]?' on':''}" data-id="${it.id}"><div class="box">${check()}</div><div class="label"><div class="t">${it.t}</div>${it.h?`<div class="h">${it.h}</div>`:''}</div><div class="hstreak${hs>0?' hot':''}">${hs>0?hs+'🔥':hs}</div></div>`;}h+=`</div></div>`;}h+=`<div class="week-strip"><div class="ws-h">POSLEDNÍCH 7 DNÍ</div><div class="days">`;for(let i=6;i>=0;i--){const d=new Date(today);d.setDate(today.getDate()-i);const k=dkey(d);const o=k===viewKey?state:(data.days[k]||{});const p=pctOf(o);const isT=k===TKEY,isV=k===viewKey&&!isT;h+=`<div class="day${isT?' today':''}${isV?' viewed':''}" data-k="${k}"><div class="donut">${miniDonut(p,isT,isV)}<div class="pct-label">${p>0?p+'%':''}</div></div><div class="dlab">${DOW[d.getDay()]}</div></div>`;}h+=`</div></div><div class="foot">Orientační pomůcka.</div>`;const el=document.getElementById('page-denik');el.innerHTML=h;el.querySelectorAll('.row').forEach(r=>r.addEventListener('click',()=>toggle(r.dataset.id)));document.getElementById('prev').addEventListener('click',()=>go(-1));const nx=document.getElementById('next');if(nx&&!nx.disabled)nx.addEventListener('click',()=>go(1));document.getElementById('dlabel').addEventListener('click',goToday);const tb=document.getElementById('todaybtn');if(tb)tb.addEventListener('click',goToday);el.querySelectorAll('.day[data-k]').forEach(d=>d.addEventListener('click',()=>jumpTo(d.dataset.k)));showBackendStatus();}
+function renderStats(){const cs=calcCurrentStreak(),bs=calcBestStreak(),a7=calc7dAvg();const bars=[];for(let i=29;i>=0;i--){const d=new Date(today);d.setDate(today.getDate()-i);const k=dkey(d);const o=k===viewKey?state:(data.days[k]||{});bars.push({p:pctOf(o),isT:k===TKEY,dow:DOW[d.getDay()],i});}const cells=[];const first=new Date(hmYear,hmMonth,1),last=new Date(hmYear,hmMonth+1,0);const offset=(first.getDay()+6)%7;for(let i=0;i<offset;i++)cells.push({empty:true});for(let day=1;day<=last.getDate();day++){const d=new Date(hmYear,hmMonth,day),k=dkey(d);const isFuture=k>TKEY,o=k===viewKey?state:(data.days[k]||{});cells.push({k,day,p:isFuture?-1:pctOf(o),isFuture,isT:k===TKEY,isV:k===viewKey});}const hmClass=p=>{if(p<0)return'future';if(p===0)return'pct-0';if(p<25)return'pct-1';if(p<55)return'pct-2';if(p<85)return'pct-3';return'pct-4';};const hmName=new Date(hmYear,hmMonth,1).toLocaleDateString('cs-CZ',{month:'long',year:'numeric'});const canPrev=!(hmYear===today.getFullYear()-1&&hmMonth===0);const canNext=!(hmYear===today.getFullYear()&&hmMonth===today.getMonth());let h=`<div class="page-title">Statistiky</div><div class="stats-row"><div class="stat-box fire"><div class="sv">${cs}${cs>0?'🔥':''}</div><div class="sl">Série</div></div><div class="stat-box best"><div class="sv">🏆 ${bs}</div><div class="sl">Nejlepší</div></div><div class="stat-box avg"><div class="sv">${a7}%</div><div class="sl">Průměr 7d</div></div></div><div class="block"><div class="block-h"><span class="block-title">TREND · 30 DNÍ</span><span class="block-sub">${a7}% tento týden</span></div><div class="chart">`;for(const b of bars){const col=b.isT?(b.p===0?'rgba(28,32,27,.12)':'var(--green)'):b.p===0?'rgba(28,32,27,.10)':b.p<40?'rgba(47,106,75,.28)':b.p<75?'rgba(47,106,75,.58)':'rgba(47,106,75,.85)';const sl=b.isT||b.i===29||b.i===14||b.i===0;h+=`<div class="bar-wrap${b.isT?' is-today':''}"><div class="bar-col"><div class="bar" style="height:${b.p}%;background:${col}"></div></div><div class="bar-lab">${b.isT?'·':sl?b.dow:''}</div></div>`;}h+=`</div></div><div class="block"><div class="hm-h"><div class="hm-title">MĚSÍČNÍ PŘEHLED</div><div class="hm-month-row"><div class="hm-month">${hmName}</div><div class="hm-nav"><button id="hm-prev" ${!canPrev?'disabled':''}>‹</button><button id="hm-next" ${!canNext?'disabled':''}>›</button></div></div></div><div class="hm-dow">${DOW_MON.map(d=>`<span>${d}</span>`).join('')}</div><div class="hm-grid">`;for(const c of cells){if(c.empty){h+=`<div class="hm-cell empty"></div>`;continue;}const cls=[hmClass(c.p),c.isT?'today-cell':'',c.isV&&!c.isT?'viewed-cell':''].filter(Boolean).join(' ');h+=`<div class="hm-cell ${cls}" data-k="${c.k}"></div>`;}h+=`</div><div class="hm-legend"><span>méně</span><div class="sw" style="background:rgba(28,32,27,.1)"></div><div class="sw" style="background:rgba(47,106,75,.3)"></div><div class="sw" style="background:rgba(47,106,75,.55)"></div><div class="sw" style="background:rgba(47,106,75,.8)"></div><div class="sw" style="background:var(--green)"></div><span>více</span></div></div><div class="block"><div class="block-h"><span class="block-title">ZVYKY · 30 DNÍ</span></div><div class="habit-list">`;for(const sec of ITEMS){for(const it of sec.items){const hs=calcHabitStreak(it.id);const d30=getHabit30Days(it.id);const mb=d30.map(done=>`<div class="hmini${done?' done':''}" style="height:${done?14:6}px"></div>`).join('');h+=`<div class="habit-stat-row"><div class="hname">${it.t}</div><div class="hbars">${mb}</div><div class="hfire${hs===0?' zero':''}">${hs>0?hs+'🔥':'—'}</div></div>`;}}h+=`</div></div><div class="foot">Orientační pomůcka.</div>`;const el=document.getElementById('page-stats');el.innerHTML=h;document.getElementById('hm-prev').addEventListener('click',()=>shiftHm(-1));if(canNext)document.getElementById('hm-next').addEventListener('click',()=>shiftHm(1));el.querySelectorAll('.hm-cell[data-k]').forEach(c=>c.addEventListener('click',()=>{jumpTo(c.dataset.k);switchPage('denik');}));}
+function render(){if(activePage==='denik')renderDenik();else renderStats();}
+function switchPage(page){activePage=page;document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById('page-'+page).classList.add('active');document.querySelectorAll('.tab').forEach(t=>{t.classList.toggle('active',t.dataset.page===page);});render();window.scrollTo(0,0);}
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>switchPage(t.dataset.page)));
+function showBackendStatus(saved){if(backend==='mem'){setStatus('Nahraj na GitHub Pages pro ukládání.','warn');return;}if(saved==='fail'){setStatus('Nepodařilo se uložit.','warn');return;}if(saved==='ok'){setStatus('Uloženo · '+new Date().toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'}),'ok');return;}setStatus('Připraveno · ukládá se automaticky','ok');}
+function shiftHm(delta){hmMonth+=delta;if(hmMonth<0){hmMonth=11;hmYear--;}else if(hmMonth>11){hmMonth=0;hmYear++;}renderStats();}
+async function persist(){setStatus('Ukládám…');data.days[viewKey]=state;const keys=Object.keys(data.days).sort();if(keys.length>365)for(const k of keys.slice(0,keys.length-365))delete data.days[k];const res=await writeAll(data);showBackendStatus(res);}
+function toggle(id){state[id]=!state[id];renderDenik();clearTimeout(saveTimer);saveTimer=setTimeout(persist,150);}
+function setView(d){if(dkey(d)>TKEY)return;viewDate=d;viewKey=dkey(d);state=data.days[viewKey]||{};render();}
+function go(delta){const d=new Date(viewDate);d.setDate(d.getDate()+delta);setView(d);}
+function jumpTo(k){const[y,m,d]=k.split('-').map(Number);setView(new Date(y,m-1,d));}
+function goToday(){const[y,m,d]=TKEY.split('-').map(Number);setView(new Date(y,m-1,d));}
+async function init(){await probeBackend();data=await readAll();if(!data||typeof data!=='object'||!data.days)data={days:{}};state=data.days[viewKey]||{};render();}
+init();
+</script>
+</body>
+</html>
